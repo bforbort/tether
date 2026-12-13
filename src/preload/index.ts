@@ -82,6 +82,12 @@ const api: TetherAPI = {
     ipcRenderer.on('connections:state', handler)
     return () => ipcRenderer.removeListener('connections:state', handler)
   },
+  onLinkDestination: (callback) => {
+    const handler = (_event: Electron.IpcRendererEvent, url: unknown): void =>
+      callback(typeof url === 'string' ? url : '')
+    ipcRenderer.on('link:destination', handler)
+    return () => ipcRenderer.removeListener('link:destination', handler)
+  },
   listToolConnections: () => ipcRenderer.invoke('toolConnections:list'),
   saveToolConnection: (id, input) => ipcRenderer.invoke('toolConnections:save', id, input),
   removeToolConnection: (id) => ipcRenderer.invoke('toolConnections:remove', id),

@@ -91,6 +91,7 @@
   let url = $state('')
   let headerRows = $state<{ name: string; value: string }[]>([])
   let advancedOpen = $state(false)
+  let linkDestination = $state('')
   let error = $state('')
   let busy = $state(false)
   let removing = $state<string | null>(null)
@@ -212,9 +213,13 @@
     const unsubscribe = window.api.onConnectionState((value) => {
       state = value
     })
+    const unsubscribeLink = window.api.onLinkDestination((url) => {
+      linkDestination = url
+    })
     return () => {
       endResize()
       unsubscribe()
+      unsubscribeLink()
       unsubscribeConfig()
       unsubscribeRuntime()
       unsubscribeVisibility()
@@ -583,6 +588,11 @@
         use:tooltip={$i18n.t('connections.add')}
         disabled={busy}
         onclick={() => run(() => window.api.selectConnection(null))}>{@render plus()}</button
+      >
+    {/if}
+    {#if linkDestination}
+      <span class="link-destination" role="status" dir="ltr" title={linkDestination}
+        >{linkDestination}</span
       >
     {/if}
     <button
@@ -1119,11 +1129,24 @@
   .add-button {
     width: 24px;
   }
+  .link-destination {
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    padding: 0 8px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    user-select: text;
+    -webkit-app-region: no-drag;
+  }
   .bar-space {
     flex: 1;
     min-width: 28px;
     padding: 0;
     min-width: 8px;
+  }
+  .connection-bar:has(.link-destination) .bar-space {
+    flex: 0 0 28px;
   }
   .version {
     flex-shrink: 0;

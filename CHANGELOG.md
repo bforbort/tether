@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Chat links show their destination on hover.** Hovering a link in a connected WebUI now displays the real address in the bottom bar, the way a browser status bar does. A markdown label can differ from the destination, and Tether previously opened the link with no preview.
+
 ## [0.1.16] - 2026-11-16
 
 ### Added

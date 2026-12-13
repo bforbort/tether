@@ -57,6 +57,7 @@ export interface TetherAPI {
   reloadConnection: () => Promise<void>
   removeConnection: (id: string) => Promise<void>
   onConnectionState: (callback: (state: ConnectionState) => void) => () => void
+  onLinkDestination: (callback: (url: string) => void) => () => void
   listProviderConnections: () => Promise<ProviderConnectionInfo[]>
   saveProviderConnection: (
     id: string | null,

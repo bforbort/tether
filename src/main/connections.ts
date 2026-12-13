@@ -24,6 +24,7 @@ import {
   type ConnectionInput,
   type ConnectionState
 } from '../shared/connections'
+import { linkDestination } from '../shared/linkDestination'
 import { parseConnectionHeaders } from '../shared/connectionHeaders'
 import { homedir } from 'node:os'
 import type { TerminalTarget } from '../shared/terminal'
@@ -82,6 +83,7 @@ export class Connections {
   private terminalHeight = 0
   private localShell = new ManagedService(spawnPty, true)
   private settingsOpen = false
+  private hoveredLink = ''
   private notificationIds = new Set<string>()
   private notifications = new Map<string, Electron.Notification>()
   private stopped = false
@@ -200,6 +202,7 @@ export class Connections {
     this.window = window
     window.webContents.on('did-finish-load', () => this.syncUIScale())
     window.on('resize', () => this.layout())
+    window.on('blur', () => this.clearLinkDestination())
     window.webContents.on('did-start-loading', () => {
       this.settingsOpen = false
       this.terminalHeight = 0
@@ -233,6 +236,17 @@ export class Connections {
   private emit(): void {
     if (this.window && !this.window.isDestroyed())
       this.window.webContents.send('connections:state', this.state())
+  }
+
+  private publishLinkDestination(url: string): void {
+    if (url === this.hoveredLink) return
+    this.hoveredLink = url
+    if (this.window && !this.window.isDestroyed())
+      this.window.webContents.send('link:destination', url)
+  }
+
+  private clearLinkDestination(): void {
+    this.publishLinkDestination('')
   }
 
   private fail(id: string, message: string): void {
@@ -422,6 +436,7 @@ export class Connections {
       if (typeof open !== 'boolean') throw new Error('Invalid settings state')
       this.settingsOpen = open
       this.layout()
+      this.clearLinkDestination()
       this.emit()
     })
     ipcMain.handle('runtime:state', (event) => {
@@ -736,6 +751,7 @@ export class Connections {
     const theme = id && this.themes.get(id)
     if (theme && theme !== this.store.general.theme) await this.themeChanged(theme)
     this.layout()
+    this.clearLinkDestination()
     this.emit()
   }
 
@@ -811,8 +827,13 @@ export class Connections {
       { useSystemPicker: true }
     )
     attachContextMenu(view.webContents)
+    view.webContents.on('update-target-url', (_event, address) => {
+      if (this.store.selected !== connection.id || this.settingsOpen) return
+      this.publishLinkDestination(linkDestination(address))
+    })
     view.webContents.on('did-start-navigation', (_event, _url, isInPlace, isMainFrame) => {
       if (!isMainFrame || isInPlace) return
+      if (this.store.selected === connection.id) this.clearLinkDestination()
       this.eventReady.delete(connection.id)
       if (this.pendingEvent?.connection.id === connection.id && this.pendingEvent.sent)
         this.pendingEvent.finish(
@@ -958,6 +979,7 @@ export class Connections {
         height: Math.max(0, height - titlebarHeight - Math.ceil((24 + this.terminalHeight) * zoom))
       })
     }
+    if (!this.store.selected || this.settingsOpen) this.clearLinkDestination()
   }
 
   private localChanged(id: string | null, entry: LocalConnection): void {
